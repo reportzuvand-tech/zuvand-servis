@@ -472,6 +472,15 @@ const ACTIONS = {
     log(u, "pdf", rel.join("/")); return { url: abs };
   },
 
+  pdf_lang: (u, b, req) => {
+    if (!b.data || ["en", "ru", "fr"].indexOf(String(b.lang)) < 0) err("bad_pdf"); const rel = ["pdf", safeName(b.client || "Müştərisiz"), safeName(b.name || (b.id + "_" + b.lang + ".pdf"))];
+    try { const k = nk(rel[1]); const ex = fs.readdirSync(P("pdf"), { withFileTypes: true }).find(e => e.isDirectory() && nk(e.name) === k); if (ex) rel[1] = ex.name } catch (e) { }
+    if (!/\.pdf$/i.test(rel[2])) rel[2] += ".pdf";
+    const f = P(...rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(String(b.data), "base64"));
+    const url = "/files/" + rel.map(encodeURIComponent).join("/"), abs = "http://" + (req.headers.host || ("localhost:" + PORT)) + url;
+    log(u, "pdf_lang", rel.join("/")); return { url: abs };
+  },
+
   settings: (u, b) => { needAdmin(u); const s = b.settings || {}; SETTING_KEYS.forEach(k => { if (s[k] !== undefined && !(k === "repHead" && !/^#[0-9a-fA-F]{6}$/.test(String(s[k])))) meta.settings[k] = s[k] }); saveMeta(); return { settings: meta.settings } },
 
   translate: async (u, b) => {
