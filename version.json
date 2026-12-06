@@ -1,1 +1,1 @@
-{"v":2026120507,"notes":"Tərcümə: bütün hesabatlarda dil seçiləndə şablon, başlıq və xüsusi mətnlər avtomatik tərcümə olunur","files":{"zs":"index.html"},"hub":{"app/index.html":"index.html","server.js":"hub/server.js"}}
+{"v":2026120508,"notes":"Yeni düymə: «Bütün dillərdə yadda saxla» — hesabat EN/RU/FR PDF kimi serverə yazılır, QR oxunanda müştəri öz dilində açır","files":{"zs":"index.html"},"hub":{"app/index.html":"index.html","server.js":"hub/server.js"}}
