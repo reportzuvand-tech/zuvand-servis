@@ -9,7 +9,7 @@ const ROOT = __dirname;
 const SAM = require("./sa.js");
 /* modules the manager can give a person (Ayarlar → İşçilər) */
 /* sv_*: sections of the service journal a person without "servis" can still use (accountant, storekeeper …) */
-const MODS = ["servis", "tesdiq", "satis", "anbar", "muhasibat", "xerc", "sv_view", "sv_plan", "sv_parts", "sv_staff", "sv_cust", "sv_pay", "sv_stats"];
+const MODS = ["servis", "tesdiq", "satis", "anbar", "muhasibat", "xerc", "sv_view", "sv_plan", "sv_parts", "sv_staff", "sv_cust", "sv_pay", "sv_stats", "sv_power"];
 /* positions (vəzifələr): a named set of modules the manager gives a worker in one step */
 const DEF_POSITIONS = [["Servis mühəndisi", ["servis", "sv_plan", "sv_parts"]], ["Servis müdiri", ["servis", "tesdiq"]], ["Satış meneceri", ["satis"]], ["Anbardar", ["anbar", "sv_parts", "sv_view"]], ["Mühasib", ["muhasibat", "xerc", "sv_view", "sv_staff", "sv_pay", "sv_stats", "sv_parts"]]];
 const positions = () => { if (!Array.isArray(meta.positions)) meta.positions = DEF_POSITIONS.map(([name, perms], i) => ({ id: "p" + (i + 1), name, perms })); return meta.positions };
