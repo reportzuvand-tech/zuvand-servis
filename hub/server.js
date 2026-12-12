@@ -549,6 +549,8 @@ const ACTIONS = {
   },
 
   workers: (u) => { if (u.role !== "admin" && !u.perms.includes("sv_staff")) err("forbidden"); return wOut(u) },
+  /* names only (no keys, no perms) — every worker needs them to mark the team of a job */
+  names: (u) => ({ names: users.filter(w => w.active !== false).map(w => ({ name: w.name, role: w.role })) }),
   positions_save: (u, b) => {
     needBoss(u); const list = (Array.isArray(b.positions) ? b.positions : []).slice(0, 50).map(p => ({ id: /^[\w-]{1,40}$/.test(String(p && p.id || "")) ? String(p.id) : newId("p"), name: String(p && p.name || "").trim().slice(0, 80), perms: (Array.isArray(p && p.perms) ? p.perms : []).filter(m => MODS.includes(m)) })).filter(p => p.name);
     meta.positions = list; saveMeta();
