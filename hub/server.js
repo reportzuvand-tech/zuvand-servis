@@ -180,6 +180,9 @@ async function updApply() {
     return { v, files: got.length }
   } finally { updBusy = false }
 }
+/* the hub updates itself: every 30 min it looks at GitHub; a newer version is installed and the hub restarts (phones and computers then get the new version from it) */
+async function updAuto() { try { if (meta && meta.autoUpd === false) return; const j = await updVersion(); if (+j.v > updCur()) { log(null, "upd", "Avtomatik yeniləmə: " + j.v); await updApply() } } catch (e) { } }
+setTimeout(updAuto, 90 * 1000); setInterval(updAuto, 30 * 60 * 1000);
 function updRestart() {
   try {
     const cp = require("child_process");
