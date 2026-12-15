@@ -643,6 +643,10 @@ let locLast = null;
 const locLastGet = () => { if (!locLast) locLast = readJSON(P("loc", "last.json"), {}); return locLast };
 let locSaveT = null;
 const locLastSave = () => { clearTimeout(locSaveT); locSaveT = setTimeout(() => { try { fs.mkdirSync(P("loc"), { recursive: true }); writeJSON(P("loc", "last.json"), locLast || {}) } catch (e) { } }, 3000) };
+let locSt = null;
+const locStGet = () => { if (!locSt) locSt = readJSON(P("loc", "status.json"), {}); return locSt };
+let locStT = null;
+const locStSave = () => { clearTimeout(locStT); locStT = setTimeout(() => { try { fs.mkdirSync(P("loc"), { recursive: true }); writeJSON(P("loc", "status.json"), locSt || {}) } catch (e) { } }, 3000) };
 const num = (x, a, b) => { const v = +x; return isFinite(v) && v >= a && v <= b ? v : null };
 const LOC_ACT = {
   loc_cfg: (u) => { const c = locCfg(); return { cfg: { on: c.on, every: c.every, me: !!(c.on && u.personal && u.id && !u.boss && !c.off.includes(u.id)) } } },
@@ -657,7 +661,13 @@ const LOC_ACT = {
     if (!L[u.id] || L[u.id].t < last.t) { L[u.id] = Object.assign({ w: u.id, n: u.name }, last); locLastSave() }
     return { n: pts.length };
   },
-  loc_last: (u) => { needAdmin(u); const L = locLastGet(), c = locCfg(); return { last: Object.values(L), cfg: c, workers: users.filter(w => w.active !== false && w.role !== "admin").map(w => ({ id: w.id, name: w.name, role: w.role })) } },
+  /* the phone tells how it tracks (background / only open / no permission …) — the manager sees why a phone does not send */
+  loc_status: (u, b) => {
+    if (!u.personal || !u.id) err("forbidden"); const x = b.st || {}, S = locStGet(), str = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, n);
+    S[u.id] = { at: now(), n: u.name, mode: str(x.mode, 6), perm: str(x.perm, 10), plat: str(x.plat, 8), build: num(x.build, 0, 1e11), consent: x.consent === 0 ? 0 : 1, plug: x.plug ? 1 : 0, err: str(x.err, 120), fix: num(x.fix, 0, 1e14), q: num(x.q, 0, 1e5), vis: x.vis ? 1 : 0 };
+    locStSave(); return {};
+  },
+  loc_last: (u) => { needAdmin(u); const L = locLastGet(), c = locCfg(); return { st: locStGet(), last: Object.values(L), cfg: c, workers: users.filter(w => w.active !== false && w.role !== "admin").map(w => ({ id: w.id, name: w.name, role: w.role })) } },
   loc_day: (u, b) => {
     needAdmin(u); const d = String(b.date || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) err("bad_date"); const wid = String(b.wid || ""); let txt = "";
     try { txt = fs.readFileSync(P("loc", d.slice(0, 7) + ".jsonl"), "utf8") } catch (e) { }
