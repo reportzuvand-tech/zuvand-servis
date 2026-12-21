@@ -503,6 +503,8 @@ const ACTIONS = {
   /* a copy of all data before a backup is restored (kept beside the daily backups) */
   /* the look the manager sends to everybody (one file for the service journal and Satış və Anbar) */
   look_get: () => ({ look: readJSON(P("look.json"), null) }),
+  /* the manager signs a report for a worker who forgot: every worker's saved signature, name, position and company */
+  sigs_get: (u) => { needAdmin(u); const out = []; users.filter(w => w.active !== false).forEach(w => { const k = String(w.id || w.name || "x").replace(/[^\w.-]+/g, "_").slice(0, 60), m = readJSON(P("me_" + k + ".json"), {}); if (m && m.sig) out.push({ name: w.name, sig: m.sig, engPos: m.engPos || "", engCo: m.engCo || "" }) }); return { sigs: out } },
   me_get: (u) => { const k = String((u && (u.id || u.name)) || "x").replace(/[^\w.-]+/g, "_").slice(0, 60); return { me: readJSON(P("me_" + k + ".json"), {}) } },
   me_set: (u, b) => { const k = String((u && (u.id || u.name)) || "x").replace(/[^\w.-]+/g, "_").slice(0, 60); const m = b.me || {}, o = { at: +m.at || Date.now() };
     if (typeof m.sig === "string" && /^data:image\//.test(m.sig) && m.sig.length < 300000) o.sig = m.sig; if (m.sigAuto !== undefined) o.sigAuto = !!m.sigAuto;
