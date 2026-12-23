@@ -23,7 +23,7 @@ jobs:
       - name: Fayllar yerinə (GitHub-a qovluqsuz yüklənsə də işləsin)
         run: |
           # fayllar səhvən .github/workflows qovluğuna yüklənibsə, oradan götür
-          for f in index.html satis-index.html satis-config.js config.js package.json capacitor.config.json debug.keystore favicon.ico icon-only.png icon-foreground.png icon-background.png splash.png; do
+          for f in index.html satisservis.html satis-index.html satis-config.js config.js package.json capacitor.config.json debug.keystore favicon.ico icon-only.png icon-foreground.png icon-background.png splash.png; do
             [ ! -f "$f" ] && [ -f ".github/workflows/$f" ] && cp ".github/workflows/$f" "$f" || true
           done
           # yalnız index.html faylları yüklənibsə, qalan lazımi fayllar burada yaradılır
@@ -39,6 +39,10 @@ jobs:
           [ -f satis-config.js ] && cp -f satis-config.js www/satis/config.js || true
           [ -f satis/config.js ] && cp -f satis/config.js www/satis/config.js || true
           test -f www/satis/index.html || (echo "satis-index.html tapılmadı" && exit 1)
+          # Satis-servis (satış, servis, sənəd zənciri) — ZUVAND Servis tətbiqinin içində
+          mkdir -p www/satisservis
+          [ -f satisservis.html ] && cp -f satisservis.html www/satisservis/index.html || true
+          [ -f satisservis/index.html ] && cp -f satisservis/index.html www/satisservis/index.html || true
           [ -f index.html ] && cp -f index.html www/index.html || true
           [ -f config.js ] && cp -f config.js www/config.js || true
           [ -f favicon.ico ] && cp -f favicon.ico www/favicon.ico || true
