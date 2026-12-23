@@ -62,7 +62,7 @@ body.drag::after{content:"Faylı buraxın — e-qaimə PDF və ya bank çıxarı
 <div class="top"><a id="zsBack" href="../index.html" style="display:none;font-weight:700;margin-right:4px">←</a><div class="logo"><i>ZS</i>ZUVAND <small>Satis-servis</small></div><div class="srch"><input id="q" placeholder="Müştəri, S/N, TK №, qaimə №, hesabat №, mal…"><kbd>Ctrl K</kbd></div><select id="per" style="height:34px;border:1px solid var(--ln);border-radius:9px;padding:0 8px;font:inherit"></select><div class="sp"></div><span class="pill">● Satış və Anbar ilə eyni baza</span><span class="tg" id="who" style="margin:0 6px;cursor:pointer"></span><button class="btn yel" data-go="new">+ Yeni iş</button></div>
 <div class="demo" id="banner" style="margin:0;border-radius:0;border-left:0;border-right:0"></div>
 <div class="lay"><nav class="side" id="side"></nav><main id="main"></main></div><div class="toast" id="toast"></div>
-<script>window.ZS_SS_BUILD="2026122310";const SNAP={"X":{"Q":[],"I":[],"C":[]},"D":{"items":[],"devs":[]},"XL":[],"RP":[],"ts":0};</script>
+<script>window.ZS_SS_BUILD="2026122311";const SNAP={"X":{"Q":[],"I":[],"C":[]},"D":{"items":[],"devs":[]},"XL":[],"RP":[],"ts":0};</script>
 <script>/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -133,8 +133,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 <script>
 let DATA_SRC="snap",DATA_TS=SNAP.ts,DATA_RP="snap";
 (async()=>{let live=null;
- try{if(!localStorage.getItem("ss.sa")){const db=await new Promise(r=>{const q=indexedDB.open("satisservis");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(db&&db.objectStoreNames.contains("kv")){const c=await new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get("sacfg");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(c&&c.url&&c.key)localStorage.setItem("ss.sa",JSON.stringify({url:c.url,key:c.key,name:"Murad"}))}db&&db.close()}}catch(e){}
- try{const db=await new Promise(r=>{const q=indexedDB.open("satisservis");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(db&&db.objectStoreNames.contains("kv"))live=await new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get("live");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});db&&db.close()}catch(e){}
+ try{if(!localStorage.getItem("ss.sa")){const db=await new Promise(r=>{const q=indexedDB.open("satisservis");q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("kv"))q.result.createObjectStore("kv")};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(db&&db.objectStoreNames.contains("kv")){const c=await new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get("sacfg");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(c&&c.url&&c.key)localStorage.setItem("ss.sa",JSON.stringify({url:c.url,key:c.key,name:""}))}db&&db.close()}}catch(e){}
+ try{const db=await new Promise(r=>{const q=indexedDB.open("satisservis");q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("kv"))q.result.createObjectStore("kv")};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(db&&db.objectStoreNames.contains("kv"))live=await new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get("live");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});db&&db.close()}catch(e){}
  const src=live&&live.X&&live.X.Q&&live.X.Q.length?live:SNAP;window.X=src.X;window.D=src.D;window.XL=src.XL||SNAP.XL;window.LIVE_C=src.rawC||[];window.LIVE_X=src.rawX||[];const rpLive=src!==SNAP&&src.RP&&src.RP.length;window.RP=rpLive?src.RP:SNAP.RP;DATA_RP=rpLive?"live":"snap";DATA_SRC=src===SNAP?"snap":"live";DATA_TS=src.ts;
  try{startApp()}catch(e){document.getElementById("main").innerHTML='<div class="card" style="color:#C62828">Proqram açılarkən xəta: '+String(e&&e.message||e).replace(/</g,"&lt;")+'</div>';console.error(e)}
  if(localStorage.getItem("ss.autoload")){localStorage.removeItem("ss.autoload");setTimeout(()=>loadLive(),500)}})();
@@ -215,7 +215,7 @@ async function saApi(action,payload){if(!CONN||!CONN.url)throw new Error("Satı�
  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
  try{const r=await fetch(CONN.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CONN.key,action,worker:(typeof U!=="undefined"&&U&&U.name)||CONN.name||"Satis-servis",...(payload||{})}),signal:ctl.signal,redirect:"follow"});
   let j;try{j=await r.json()}catch(e){throw new Error("serverdən cavab oxunmadı")}if(!j.ok)throw new Error(j.error||"server");return j}finally{clearTimeout(t)}}
-const kvDB=()=>new Promise((res,rej)=>{const q=indexedDB.open("satisservis");q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("kv"))q.result.createObjectStore("kv")};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const kvDB=(ver)=>new Promise((res,rej)=>{const q=ver?indexedDB.open("satisservis",ver):indexedDB.open("satisservis");q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("kv"))q.result.createObjectStore("kv")};q.onsuccess=()=>{const db=q.result;if(db.objectStoreNames.contains("kv"))return res(db);const v=db.version+1;db.close();kvDB(v).then(res,rej)};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error("verilənlər bazası başqa pəncərədə açıqdır — Satis-servis-in digər pəncərələrini bağlayın"))});
 async function kvGet(k){const db=await kvDB();if(!db.objectStoreNames.contains("kv"))return null;return new Promise(r=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}
 async function kvPut(k,v){const db=await kvDB();return new Promise((r,j)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})}
 const n2=v=>{const x=parseFloat(String(v??"").replace(",","."));return isFinite(x)?x:0};
@@ -240,11 +240,24 @@ function fromSA(boot,full){
  L.sort((a,b)=>b[0]-a[0]);
  return {X:{Q,I,C},D:{items,devs},XL:L,ts:Date.now(),src:"live",rawC:(boot.contracts||[]).filter(c=>!c.del),rawX:(boot.expenses||[]).filter(x=>!x.del)}}
 async function loadLive(btn){if(btn){btn.disabled=true;btn.textContent="Yüklənir…"}
- try{const p=await saApi("ping");const boot=await saApi("boot",{full:true});const ids=(boot.quotes||[]).map(q=>q.id);const full=[];
-  for(let k=0;k<ids.length;k+=40){const r=await saApi("getQuotes",{ids:ids.slice(k,k+40)});full.push(...r.quotes);if(btn)btn.textContent="Yüklənir… "+Math.min(100,Math.round((k+40)/ids.length*100))+"%"}
-  const live=fromSA(boot,full);live.role=p.role||boot.role;
-  if(CONN.ups&&CONN.upsKey){try{const r=await fetch(CONN.ups,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CONN.upsKey,action:"list",worker:(typeof U!=="undefined"&&U&&U.name)||CONN.name||"Satis-servis"}),redirect:"follow"}).then(r=>r.json());if(r.ok&&r.items)live.RP=r.items.map(x=>({no:x.repno,date:x.date,cl:x.client,site:x.obj,brand:x.brand,model:x.model,sn:x.sn,kva:x.kva,eng:x.eng,total:x.overall,next:x.next,type:x.type,cnt:String(x.devn||""),devs:x.sns||"",team:x.team||"",mid:x.payer||"",appr:"",by:x.by||""}))}catch(e){toast("Servis hesabatları alınmadı: "+e.message)}}await kvPut("live",live);toast("Yükləndi: "+live.X.Q.length+" iş, "+live.X.I.length+" qaimə, "+live.D.items.length+" mal");setTimeout(()=>location.reload(),700)}
- catch(e){toast("Yüklənmədi: "+e.message);if(btn){btn.disabled=false;btn.textContent="İndi yüklə"}}}
+ let pn=document.getElementById("llPanel");if(pn)pn.remove();pn=document.createElement("div");pn.id="llPanel";pn.style.cssText="position:fixed;right:16px;bottom:16px;z-index:9999;width:460px;max-width:92vw;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;font-size:13px";document.body.appendChild(pn);
+ const R=[];const show=fin=>{pn.innerHTML='<b>Məlumatın yüklənməsi</b>'+R.map(x=>`<div style="margin-top:6px">${x[0]==="ok"?"✅":x[0]==="err"?"❌":x[0]==="warn"?"⚠️":"⏳"} <b>${x[1]}</b>${x[2]?' — <span style="color:#475569">'+esc(String(x[2]))+'</span>':''}</div>`).join("")+(fin?'<div style="text-align:right;margin-top:10px"><button class="btn" onclick="this.closest(\'#llPanel\').remove()">Bağla</button></div>':'')};
+ const st=(s,t,m)=>{const i=R.findIndex(x=>x[1]===t);if(i>=0)R[i]=[s,t,m||""];else R.push([s,t,m||""]);show()};
+ let cur="";const step=async(t,f)=>{cur=t;st("..",t);const v=await f();st("ok",t,typeof v==="string"?v:"");return v};
+ try{
+  const p=await step("Serverə qoşulma",async()=>saApi("ping"));
+  st("ok","Serverə qoşulma",p.role?"rol: "+p.role:"");
+  const boot=await step("Əsas məlumat (mallar, qalıq, qaimələr)",async()=>saApi("boot",{full:true}));
+  st("ok","Əsas məlumat (mallar, qalıq, qaimələr)",(boot.items||[]).length+" mal, "+(boot.invoices||[]).length+" qaimə, "+(boot.quotes||[]).length+" iş");
+  const ids=(boot.quotes||[]).map(q=>q.id);let full=[];const T="İşlərin detalları";cur=T;st("..",T,"0%");let bad=0,lastErr="";
+  for(let k=0;k<ids.length;k+=40){const part=ids.slice(k,k+40);try{const r=await saApi("getQuotes",{ids:part});full.push(...(r.quotes||[]))}catch(e){bad+=part.length;lastErr=e.message;const m=new Set(part);full.push(...(boot.quotes||[]).filter(q=>m.has(q.id)))}
+   st("..",T,Math.min(100,Math.round((k+40)/ids.length*100))+"%");if(btn)btn.textContent="Yüklənir… "+Math.min(100,Math.round((k+40)/ids.length*100))+"%"}
+  if(bad)st("warn",T,bad+" işin detalı alınmadı, qısa forması götürüldü ("+lastErr+")");else st("ok",T,full.length+" iş");
+  const live=await step("Məlumatın hazırlanması",async()=>fromSA(boot,full));live.role=p.role||boot.role;st("ok","Məlumatın hazırlanması");
+  if(CONN.ups&&CONN.upsKey){try{await step("Servis hesabatları",async()=>{const r=await fetch(CONN.ups,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CONN.upsKey,action:"list",worker:(typeof U!=="undefined"&&U&&U.name)||CONN.name||"Satis-servis"}),redirect:"follow"}).then(r=>r.json());if(!r.ok)throw new Error(r.error||"server");live.RP=(r.items||[]).map(x=>({no:x.repno,date:x.date,cl:x.client,site:x.obj,brand:x.brand,model:x.model,sn:x.sn,kva:x.kva,eng:x.eng,total:x.overall,next:x.next,type:x.type,cnt:String(x.devn||""),devs:x.sns||"",team:x.team||"",mid:x.payer||"",appr:"",by:x.by||""}));return live.RP.length+" hesabat"})}catch(e){st("warn","Servis hesabatları",e.message)}}
+  await step("Kompüterdə saxlama",async()=>{await kvPut("live",live);return live.X.Q.length+" iş, "+live.X.I.length+" qaimə, "+live.D.items.length+" mal"});
+  st("ok","Hazırdır","proqram yenidən açılır…");setTimeout(()=>location.reload(),1500)}
+ catch(e){st("err",cur||"Yükləmə",e.message+(e.stack&&!/saApi/.test(e.stack)?" ["+String(e.stack).split("\n")[1].trim().slice(0,120)+"]":""));show(true);if(btn){btn.disabled=false;btn.textContent="İndi yüklə"}}}
 function confirmBox(title,html,okTxt,fn){const ov=modal(`<h1 style="font-size:18px;margin-bottom:8px">${title}</h1>${html}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-x>İmtina</button><button class="btn pri" id="cfOk">${okTxt}</button></div>`,640);
  ov.querySelector("#cfOk").onclick=async e=>{e.target.disabled=true;e.target.textContent="Yazılır…";try{await fn();ov.remove()}catch(er){toast("Xəta: "+er.message);e.target.disabled=false;e.target.textContent=okTxt}}}
 const needConn=()=>{if(!CONN||!CONN.url){toast("Əvvəlcə Satış və Anbar-a qoşulun: İstifadəçilər və ayarlar → Bağlantı");go("set");return false}return true};
