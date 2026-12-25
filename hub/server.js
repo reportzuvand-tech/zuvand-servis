@@ -37,6 +37,7 @@ const newId = p => p + now().toString(36) + crypto.randomBytes(3).toString("hex"
 
 /* ---------------- state (kept in memory, written through to disk) ---------------- */
 let users, meta, tasks, ratings, customers, catalog, deleted;
+const sep = new Map(); /* reports the manager keeps apart: id -> rec + {why, memo, sepBy, sepAt}; nothing else sees them */
 const reports = new Map(); /* id -> {report, summary, items, pdf, savedAt, savedBy, creator} */
 
 function load() {
@@ -62,6 +63,8 @@ function load() {
     const rec = readJSON(P("reports", f), null);
     if (rec && rec.report && rec.report.id) reports.set(rec.report.id, rec);
   }
+  sep.clear(); fs.mkdirSync(P("sep"), { recursive: true });
+  for (const f of fs.readdirSync(P("sep"))) { if (!f.endsWith(".json")) continue; const rec = readJSON(P("sep", f), null); if (rec && rec.report && rec.report.id) { sep.set(rec.report.id, rec); reports.delete(rec.report.id) } }
   writeKeysFile();
 }
 const saveUsers = () => { writeJSON(P("users.json"), users); writeKeysFile() };
@@ -93,6 +96,7 @@ function backup() {
     fs.mkdirSync(dst, { recursive: true });
     for (const f of fs.readdirSync(DATA)) { if (f.endsWith(".json")) fs.copyFileSync(P(f), path.join(dst, f)) }
     copyDir(P("reports"), path.join(dst, "reports"));
+    if (fs.existsSync(P("sep"))) copyDir(P("sep"), path.join(dst, "sep"));
     if (fs.existsSync(P("sa"))) copyDir(P("sa"), path.join(dst, "sa"));
     const all = fs.readdirSync(BACKUP).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
     while (all.length > CONF.keepBackups) fs.rmSync(path.join(BACKUP, all.shift()), { recursive: true, force: true });
@@ -118,7 +122,7 @@ function auth(key) {
   if (key === meta.sharedKey && !meta.sharedOff) return { id: "", name: "", role: "worker", boss: false, perms: ["servis"], personal: false, saRole: "p:servis" };
   err("auth");
 }
-const who = u => ({ role: u.role, name: u.name, personal: u.personal, boss: u.boss, perms: u.perms });
+const who = u => ({ sep: 1, role: u.role, name: u.name, personal: u.personal, boss: u.boss, perms: u.perms });
 const needAdmin = u => { if (u.role !== "admin") err("forbidden") };
 const needBoss = u => { if (!u.boss) err("forbidden") };
 const needServis = u => { if (u.role !== "admin" && !u.perms.includes("servis")) err("forbidden") };
@@ -228,7 +232,7 @@ const SEC = {
     needBoss(u); if (String(b.confirm || "") !== "SİL") err("confirm");
     try { pwTry(b.pwh) } catch (e) { log(u, "reset-badpw", e.code || ""); throw e }
     let files = 0; const cnt = d => { try { files += fs.readdirSync(d).length } catch (e) { } };
-    for (const d of ["reports", "versions", "pdf", "photos"]) { cnt(P(d)); rmrf(P(d)) }
+    for (const d of ["reports", "sep", "versions", "pdf", "photos"]) { cnt(P(d)); rmrf(P(d)) }
     fs.mkdirSync(P("reports"), { recursive: true });
     writeJSON(P("tasks.json"), []); writeJSON(P("ratings.json"), {}); writeJSON(P("customers.json"), []); writeJSON(P("catalog.json"), []); writeJSON(P("deleted.json"), {});
     const sa = P("sa"); try { for (const f of fs.readdirSync(sa)) if (f !== "settings.json") rmrf(path.join(sa, f)) } catch (e) { }
@@ -372,14 +376,27 @@ const ACTIONS = {
   list: (u) => {
     const items = [...reports.values()].map(summaryOf);
     const cutoff = now() - 120 * 86400000;
-    return Object.assign(who(u), { items, deleted: Object.keys(deleted).filter(id => deleted[id].at > cutoff), settings: meta.settings });
+    return Object.assign(who(u), { items, deleted: Object.keys(deleted).filter(id => deleted[id].at > cutoff).concat([...sep.keys()]), hid: [...sep.keys()], resv: [...sep.values()].map(r => r.report.svc && r.report.svc.repno || "").filter(Boolean), settings: meta.settings });
   },
 
-  get: (u, b) => { const rec = reports.get(String(b.id)); if (!rec) err(deleted[b.id] ? "deleted" : "notfound"); return { report: rec.report } },
+  /* "Ayrıca saxla": the report leaves the list, the lists of parts, the statistics and the sales; only the manager can open it or put it back */
+  sep_list: (u) => { needBoss(u); return { items: [...sep.values()].map(r => Object.assign(summaryOf(r), { why: r.why || "", memo: r.memo || "", by: r.sepBy || "", at: r.sepAt || 0 })) } },
+  sep_get: (u, b) => { needBoss(u); const rec = sep.get(String(b.id)); if (!rec) err("not_found"); return { report: rec.report, item: Object.assign(summaryOf(rec), { why: rec.why || "", memo: rec.memo || "", by: rec.sepBy || "", at: rec.sepAt || 0 }) } },
+  sep_set: (u, b) => {
+    needBoss(u); const id = safeId(b.id); if (!id) err("bad_id");
+    if (b.on) {
+      const rec = reports.get(id); if (!rec) { if (sep.has(id)) return {}; err("not_found") } if (rec.report.appr && rec.report.appr.at) err("approved");
+      const x = Object.assign({}, rec, { why: String(b.why || "").slice(0, 80), memo: String(b.memo || "").slice(0, 300), sepBy: u.name, sepAt: now() });
+      writeJSON(P("sep", id + ".json"), x); sep.set(id, x); reports.delete(id); fs.rmSync(P("reports", id + ".json"), { force: true }); log(u, "sep", id); return {};
+    }
+    const x = sep.get(id); if (!x) err("not_found"); const rec = Object.assign({}, x); ["why", "memo", "sepBy", "sepAt"].forEach(k => delete rec[k]);
+    rec.report.updatedAt = Math.max(now(), (rec.report.updatedAt || 0) + 1); saveReport(rec); sep.delete(id); fs.rmSync(P("sep", id + ".json"), { force: true }); log(u, "sep-back", id); return { report: rec.report };
+  },
+  get: (u, b) => { if (sep.has(String(b.id))) err("deleted"); const rec = reports.get(String(b.id)); if (!rec) err(deleted[b.id] ? "deleted" : "notfound"); return { report: rec.report } },
 
   save: (u, b) => {
     needServis(u); const r = b.report; if (!r || !safeId(r.id) || !r.svc || !r.cl) err("bad_report");
-    if (deleted[r.id]) err("deleted");
+    if (deleted[r.id] || sep.has(r.id)) err("deleted");
     const cur = reports.get(r.id), admin = u.role === "admin", force = admin && !!b.force;
     if (cur && !force && (cur.report.updatedAt || 0) > (r.updatedAt || 0)) err("conflict", { report: cur.report });
     /* approval belongs to the manager: a worker can neither change an approved report nor approve one */
@@ -428,7 +445,7 @@ const ACTIONS = {
   },
 
   history: (u, b) => {
-    needAdmin(u); const id = safeId(b.id); if (!id) err("bad_id"); const dir = versionsDir(id); let items = [];
+    needAdmin(u); const id = safeId(b.id); if (!id) err("bad_id"); if (sep.has(id)) err("notfound"); const dir = versionsDir(id); let items = [];
     try { items = fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort().reverse().map(f => { const v = readJSON(path.join(dir, f), {}); return { rev: f.replace(/\.json$/, ""), at: v.at, by: v.by } }) } catch (e) { }
     const rec = reports.get(id);
     return { items, cur: rec ? { at: rec.savedAt || rec.report.updatedAt || 0, by: rec.savedBy || rec.report.by || "" } : null, del: deleted[id] || null };
@@ -465,7 +482,7 @@ const ACTIONS = {
   },
 
   pdf: (u, b, req) => {
-    if (!b.data) err("bad_pdf"); const rel = ["pdf", safeName(b.client || "Müştərisiz"), safeName(b.name || (b.id + ".pdf"))];
+    if (sep.has(String(b.id))) err("deleted"); if (!b.data) err("bad_pdf"); const rel = ["pdf", safeName(b.client || "Müştərisiz"), safeName(b.name || (b.id + ".pdf"))];
     /* the same customer written another way (İCTİMAİ / İctimai…) goes to the folder that already exists */
     try { const k = nk(rel[1]); const ex = fs.readdirSync(P("pdf"), { withFileTypes: true }).find(e => e.isDirectory() && nk(e.name) === k); if (ex) rel[1] = ex.name } catch (e) { }
     if (!/\.pdf$/i.test(rel[2])) rel[2] += ".pdf";
@@ -518,6 +535,7 @@ const ACTIONS = {
     fs.mkdirSync(dst, { recursive: true });
     for (const f of fs.readdirSync(DATA)) { if (f.endsWith(".json")) fs.copyFileSync(P(f), path.join(dst, f)) }
     if (fs.existsSync(P("reports"))) copyDir(P("reports"), path.join(dst, "reports"));
+    if (fs.existsSync(P("sep"))) copyDir(P("sep"), path.join(dst, "sep"));
     if (fs.existsSync(P("sa"))) copyDir(P("sa"), path.join(dst, "sa"));
     log(u, "snapshot", dst); return { dir: dst };
   },
