@@ -62,7 +62,7 @@ body.drag::after{content:"Faylı buraxın — e-qaimə PDF və ya bank çıxarı
 <div class="top"><a id="zsBack" href="../index.html" style="display:none;font-weight:700;margin-right:4px">←</a><div class="logo"><i>ZS</i>ZUVAND <small>Satis-servis</small></div><div class="srch"><input id="q" placeholder="Müştəri, S/N, TK №, qaimə №, hesabat №, mal…"><kbd>Ctrl K</kbd></div><select id="per" style="height:34px;border:1px solid var(--ln);border-radius:9px;padding:0 8px;font:inherit"></select><div class="sp"></div><span class="pill">● Satış və Anbar ilə eyni baza</span><span class="tg" id="who" style="margin:0 6px;cursor:pointer"></span><button class="btn" data-quote="new" style="margin-right:6px">+ Təklif</button><button class="btn yel" data-go="new">+ Yeni iş</button></div>
 <div class="demo" id="banner" style="margin:0;border-radius:0;border-left:0;border-right:0"></div>
 <div class="lay"><nav class="side" id="side"></nav><main id="main"></main></div><div class="toast" id="toast"></div>
-<script>window.ZS_SS_BUILD="2026122701";const SNAP={"X":{"Q":[],"I":[],"C":[]},"D":{"items":[],"devs":[]},"XL":[],"RP":[],"ts":0};</script>
+<script>window.ZS_SS_BUILD="2026122702";const SNAP={"X":{"Q":[],"I":[],"C":[]},"D":{"items":[],"devs":[]},"XL":[],"RP":[],"ts":0};</script>
 <script>/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -139,6 +139,26 @@ let DATA_SRC="snap",DATA_TS=SNAP.ts,DATA_RP="snap";
  try{startApp()}catch(e){document.getElementById("main").innerHTML='<div class="card" style="color:#C62828">Proqram açılarkən xəta: '+String(e&&e.message||e).replace(/</g,"&lt;")+'</div>';console.error(e)}
  if(localStorage.getItem("ss.autoload")||(DATA_SRC==="live"&&src.sv!==3)){localStorage.removeItem("ss.autoload");setTimeout(()=>loadLive(),500)}})();
 function startApp(){
+/* ===== axtarış: Azərbaycan və ingilis hərfləri eyni sayılır (ə=e, ı/İ=i, ö=o, ü=u, ş=s=sh, ç=c=ch, ğ=g=gh) ===== */
+const FOLD_C={"а":"a","в":"b","е":"e","к":"k","м":"m","н":"h","о":"o","р":"p","с":"c","т":"t","у":"y","х":"x","і":"i"};
+const fold0=s=>String(s==null?"":s).normalize("NFKC").replace(/[İIıi]/g,"i").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ə/g,"e").replace(/[авекмнорстухі]/g,c=>FOLD_C[c]).replace(/["'«»“”„‘’`]/g,"").replace(/\s+/g," ").trim();
+const fold=s=>fold0(s).replace(/sh/g,"s").replace(/ch/g,"c").replace(/gh/g,"g");
+/* bütün sözlər tapılmalıdır, sıra vacib deyil */
+const foldHas=(text,q)=>{const w=fold(q).split(" ").filter(Boolean);if(!w.length)return true;const t=fold(text);return w.every(x=>t.includes(x))};
+/* siyahıdan seçilən sahələr (datalist): brauzerin öz axtarışı ə/e, ş/s fərqini bilmir, ona görə siyahını proqram özü göstərir */
+(()=>{if(window.__flst)return;window.__flst=1;let box=null,inp=null,cur=-1;const hide=()=>{if(box)box.remove();box=null;cur=-1};
+ const opts=()=>{const d=document.getElementById(inp.dataset.fl);return d?[...d.options].map(o=>({v:o.value,l:o.label&&o.label!==o.value?o.label:""})):[]};
+ const pick=v=>{const i=inp;i.value=v;hide();i.dispatchEvent(new Event("input",{bubbles:true}));hide();i.dispatchEvent(new Event("change",{bubbles:true}))};
+ const show=all=>{const q=all?"":inp.value,L=opts().filter(o=>foldHas(o.v+" "+o.l,q)),old=box;if(old)old.remove();box=null;cur=-1;if(!L.length||!inp.isConnected)return;box=document.createElement("div");box.className="flst";box.setAttribute("role","listbox");
+  L.slice(0,60).forEach(o=>{const e=document.createElement("div");e.setAttribute("role","option");e.dataset.v=o.v;e.textContent=o.v;if(o.l){const s=document.createElement("small");s.textContent=o.l;e.appendChild(s)}box.appendChild(e)});if(L.length>60){const e=document.createElement("p");e.textContent="və daha "+(L.length-60)+" — adın bir hissəsini yazın";box.appendChild(e)}
+  document.body.appendChild(box);place();let sx=0,sy=0;box.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY});box.addEventListener("mousedown",e=>e.preventDefault());box.addEventListener("click",e=>{const o=e.target.closest("[data-v]");e.stopPropagation();if(o)pick(o.dataset.v)})};
+ const place=()=>{if(!box||!inp)return;const r=inp.getBoundingClientRect(),H=window.innerHeight,dn=H-r.bottom-8,up=r.top-8,below=dn>=180||dn>=up,w=Math.min(Math.max(r.width,260),window.innerWidth-16);box.style.width=w+"px";box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+"px";box.style.maxHeight=Math.min(300,below?dn:up)+"px";if(below){box.style.top=r.bottom+3+"px";box.style.bottom="auto"}else{box.style.bottom=H-r.top+3+"px";box.style.top="auto"}};
+ const own=e=>{const i=e.target;if(!i||i.tagName!=="INPUT")return null;const l=i.getAttribute("list");if(l){i.dataset.fl=l;i.removeAttribute("list");i.autocomplete="off"}return i.dataset.fl?i:null};
+ document.addEventListener("pointerdown",own,true);document.addEventListener("focusin",e=>{const i=own(e);if(!i){if(box&&!box.contains(e.target))hide();return}inp=i;show(!i.value||opts().some(o=>o.v===i.value))});
+ document.addEventListener("input",e=>{if(e.isTrusted&&own(e)){inp=e.target;show(false)}},true);document.addEventListener("focusout",e=>{if(e.target===inp)hide()});
+ document.addEventListener("keydown",e=>{if(!box||e.target!==inp)return;const L=[...box.querySelectorAll("[data-v]")];if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cur=(cur+(e.key==="ArrowDown"?1:-1)+L.length)%L.length;L.forEach((x,k)=>x.classList.toggle("on",k===cur));L[cur].scrollIntoView({block:"nearest"})}else if(e.key==="Enter"&&cur>=0){e.preventDefault();e.stopPropagation();pick(L[cur].dataset.v)}else if(e.key==="Escape"){e.stopPropagation();hide()}},true);
+ window.addEventListener("resize",place);document.addEventListener("scroll",e=>{if(box&&e.target!==box)place()},true);
+ document.head.insertAdjacentHTML("beforeend","<style>.flst{position:fixed;z-index:100000;overflow:auto;background:#fff;color:#111827;border:1px solid #cfd6e2;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:4px}.flst [data-v]{padding:9px 11px;border-radius:7px;cursor:pointer;font-size:14px;line-height:1.35}.flst [data-v]:hover,.flst .on{background:#e9f0fd}.flst small{display:block;color:#5d6878;font-size:12px}.flst p{margin:4px 11px 6px;color:#5d6878;font-size:12px}</style>")})();
 /* customer aliases (old names kept on the customer card) → one name everywhere */
 (()=>{const A={};const k=s=>String(s||"").trim().toLowerCase();(window.LIVE_C||[]).filter(c=>!c.del&&c.client).forEach(c=>String(c.aliases||"").split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).forEach(a=>{if(k(a)!==k(c.client))A[k(a)]=c.client}));
  if(!Object.keys(A).length)return;const f=v=>{const t=A[k(v)];return t||v};
@@ -572,8 +592,8 @@ const supPaid=n=>XP.filter(x=>x.cat==="Təchizatçıya ödəniş"&&nmK(x.payee)=
 /* inventory count → adjustment moves */
 function inventory(){if(!isLive())return;const L=ITEMS.filter(i=>i.id).sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||a.n.localeCompare(b.n));
  const ov=modal(`<div class="hd"><h1 style="font-size:18px">İnventarizasiya</h1><button class="btn sm" data-x>✕</button></div><p class="hint">Faktiki sayı yazın — yalnız fərq olan mallar üçün düzəliş hərəkəti yazılacaq. Boş saxlanan sətir dəyişmir.</p><input id="ivQ" placeholder="axtar…" style="height:32px;border:1px solid var(--ln);border-radius:8px;padding:0 8px;margin-bottom:6px;width:100%">
- <div style="max-height:55vh;overflow:auto">${tbl(["Mal","Kateqoriya","r:Sistemdə","r:Faktiki"],L.map(i=>`<tr data-ivr="${esc((i.n+" "+i.c+" "+i.cat).toLowerCase())}"><td><b>${esc(i.n)}</b><div class="m">${esc(i.c)}</div></td><td class="m">${esc(i.cat||"")}</td><td class="r">${i.q}</td><td class="r"><input data-iv="${i.id}" data-q="${i.q}" style="width:80px;height:28px;text-align:right;border:1px solid var(--ln);border-radius:6px"></td></tr>`))}</div><div style="text-align:right;margin-top:8px"><button class="btn pri" id="ivOk">Fərqləri yaz</button></div>`,1000);
- ov.querySelector("#ivQ").oninput=e=>{const q=e.target.value.toLowerCase();ov.querySelectorAll("[data-ivr]").forEach(r=>r.style.display=r.dataset.ivr.includes(q)?"":"none")};
+ <div style="max-height:55vh;overflow:auto">${tbl(["Mal","Kateqoriya","r:Sistemdə","r:Faktiki"],L.map(i=>`<tr data-ivr="${esc(i.n+" "+i.c+" "+i.cat)}"><td><b>${esc(i.n)}</b><div class="m">${esc(i.c)}</div></td><td class="m">${esc(i.cat||"")}</td><td class="r">${i.q}</td><td class="r"><input data-iv="${i.id}" data-q="${i.q}" style="width:80px;height:28px;text-align:right;border:1px solid var(--ln);border-radius:6px"></td></tr>`))}</div><div style="text-align:right;margin-top:8px"><button class="btn pri" id="ivOk">Fərqləri yaz</button></div>`,1000);
+ ov.querySelector("#ivQ").oninput=e=>{const q=e.target.value;ov.querySelectorAll("[data-ivr]").forEach(r=>r.style.display=foldHas(r.dataset.ivr,q)?"":"none")};
  ov.querySelector("#ivOk").onclick=()=>{const d=[...ov.querySelectorAll("[data-iv]")].filter(i=>i.value.trim()!=="").map(i=>({itemId:i.dataset.iv,qty:Math.round((n2(i.value)-n2(i.dataset.q))*100)/100,name:(ITEMS.find(x=>x.id===i.dataset.iv)||{}).n})).filter(x=>x.qty!==0);if(!d.length){toast("Fərq yoxdur");return}
   confirmBox("İnventarizasiya düzəlişi",tbl(["Mal","r:Fərq"],d.map(x=>`<tr><td>${esc(x.name)}</td><td class="r" style="color:${x.qty<0?"var(--bad)":"var(--ok)"}">${x.qty>0?"+":""}${x.qty}</td></tr>`)),"Yaz",async()=>{await saApi("addMoves",{kind:"adj",date:TODAY,doc:"İnventarizasiya "+fd(TODAY),note:"İnventarizasiya (Satis-servis)",lines:d.map(x=>({itemId:x.itemId,qty:x.qty}))});ov.remove();afterWrite("İnventarizasiya yazıldı",null,1)})}}
 /* customer return of a kassa/sale → stock in + cash refund */
@@ -1276,10 +1296,12 @@ function side(){if(SIMPLE()){$("#side").innerHTML=sideS();return}const vis=NAV.f
 const PERM_PARENT={reps:"srv",job:"board",cusE:"cus",conE:"con",item:"trail",mtcE:"mtc"};
 function go(v,id){const pv=PERM_PARENT[v]||v;if(v==="today")WZ.on=0;if(window.SA_ROLE&&!canV(pv)&&!(v==="job"&&canV("docs"))&&!(v==="set")&&!(v==="debt"&&canG(v))){toast("Bu bölməyə icazəniz yoxdur");return}document.body.classList.remove("navon");R.v=v;R.id=id||null;if(v==="job"){const q=qById[id];R.tab=q&&!q.lines.some(l=>l.s)&&q.lines.length?"parts":"works"}render();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.go==="new"){newJob();return}go(g.dataset.go,g.dataset.id);return}const n=e.target.closest("[data-demo]");if(n){e.preventDefault();toast(n.dataset.demo||"")}});
-$("#q").oninput=e=>{R.q=e.target.value.trim().toLowerCase();if(["today","job","cusE","conE","item","mtcE","phone","tpl","set","cash","plan"].includes(R.v))R.v="docs";render()};
+$("#q").oninput=e=>{R.q=e.target.value.trim();if(["today","job","cusE","conE","item","mtcE","phone","tpl","set","cash","plan"].includes(R.v))R.v="docs";render()};
 document.addEventListener("keydown",e=>{if(e.key==="F9"&&R.v==="pos"&&can("pos.sale")){e.preventDefault();posSale()}});
 document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key.toLowerCase()==="k"){e.preventDefault();$("#q").focus()}});
-const hit=(...a)=>!R.q||a.join(" ").toLowerCase().includes(R.q);
+const hit=(...a)=>!R.q||foldHas(a.join(" "),R.q);
+/* öz süzgəci olmayan səhifələr: cədvəl sətirləri axtarışa görə gizlədilir */
+const ROWQ=new Set(["wh","rem","svc","ord","prj","acct"]);function rowFilter(){if(!R.q||!ROWQ.has(R.v))return;document.querySelectorAll("#main table.t tr").forEach(r=>{if(!r.querySelector("th"))r.style.display=foldHas(r.textContent,R.q)?"":"none"})}
 const kpi=(l,v,s,c,g,attr)=>`<div class="kpi ${c||""}"${g?` data-go="${g}"`:""}${attr||""}><span>${l}</span><b>${v}</b><small>${s||""}</small></div>`;
 const seg=(key,opts)=>`<span class="seg">${opts.map(([k,l])=>`<button class="${R[key]===k?"on":""}" data-seg="${key}" data-val="${k}">${l}</button>`).join("")}</span>`;
 const hd=(t,h,act)=>`<div class="hd"><div><h1>${t}</h1>${h?`<p class="hint">${h}</p>`:""}</div><div class="act">${act||""}</div></div>`;
@@ -1617,7 +1639,7 @@ const inP=d=>{if(R.per==="all"||!d)return true;d=String(d).slice(0,10);const t=n
 
 /* ----- render ----- */
 const V={reps:vReps,mtc:vMtc,mtcE:vMtcE,fix:vFix,jur:vJur,ord:vOrd,prj:vPrj,dup:vDup,cash:vCash,tpl:vTpl,today:vToday,board:vBoard,job:()=>(SIMPLE()&&qById[R.id]&&!qById[R.id].parent?lnkCard(qById[R.id]):"")+vJob(),plan:vPlan,pos:vPos,docs:()=>SIMPLE()?vDocsS():vDocs(),chk:vChk,rem:vRem,cus:vCus,cusE:vCusE,dev:vDev,con:vCon,conE:vConE,war:vWar,srv:vSrv,wh:vWh,mov:vMov,exp:vExp,trash:vTrash,stock:vStock,buy:vBuy,trail:vTrail,item:vItem,bank:vBank,acct:vAcct,wk:vWk,svc:vSvc,rep:vRep,set:()=>vSet()+wideCard(),debt:vDebt};
-function render(){_render();applyPerms()}
+function render(){_render();applyPerms();rowFilter()}
 function _render(){try{sessionStorage.setItem("ss.view",JSON.stringify({v:R.v,id:R.id,tab:R.tab,f:R.f,ck:R.ck,pf:R.pf,cf:R.cf,conf:R.conf,conk:R.conk,wt:R.wt,wf:R.wf,sk:R.sk,fk:R.fk,mvk:R.mvk,exc:R.exc,sf:R.sf,mf:R.mf,per:R.per,lu:R.lu,lt:R.lt,wk:R.wk}))}catch(e){}side();DIRTY=0;$("#main").innerHTML=tabsS()+(V[R.v]||vToday)();
  $$("[data-seg]").forEach(b=>b.onclick=()=>{R[b.dataset.seg]=b.dataset.val;render()});$$("[data-tab]").forEach(b=>b.onclick=()=>{R.tab=b.dataset.tab;render()});
  $$("[data-add]").forEach(b=>b.onclick=()=>{const i=ITEMS.find(x=>x.c===b.dataset.add);const c=R.cart.find(x=>x.c===i.c);if(c)c.q++;else R.cart.push({c:i.c,n:i.n,p:i.p,q:1});render()});
